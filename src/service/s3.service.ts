@@ -11,6 +11,10 @@ type UploadImageInput = {
   buffer: Buffer;
 };
 
+type UploadImagesInput = {
+  images: UploadImageInput[];
+};
+
 const mimeToExt: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -44,27 +48,35 @@ export const checkS3Status = async () => {
   }
 };
 
-export const uploadImageToS3 = async ({originalName, mimeType, buffer}: UploadImageInput) => {
+export const uploadImageToS3 = async ({ images }: UploadImagesInput) => {
   try {
-    const ext = originalName.includes(".") ? originalName.split(".").pop() : "jpg";
-    const safeExt = mimeToExt[mimeType] || "jpg";
-    const key = `${env.aws.s3Prefix ? `${env.aws.s3Prefix}/` : ""}${unqFamilyId}/${randomUUID()}.${safeExt}`;
-    
-    await putObject({
-      key,
-      body: buffer,
-      contentType: mimeType,
-    })
+    const uploadedImages = await Promise.all(images.map(async ({ originalName, mimeType, buffer }) => {
+      const ext = originalName.includes(".") ? originalName.split(".").pop() : "jpg";
+      const safeExt = mimeToExt[mimeType] || ext || "jpg";
+      const key = `${env.aws.s3Prefix ? `${env.aws.s3Prefix}/` : ""}${unqFamilyId}/${randomUUID()}.${safeExt}`;
+
+      await putObject({
+        key,
+        body: buffer,
+        contentType: mimeType,
+      });
+
+      return {
+        key,
+        url: `https://${env.aws.s3Bucket}.s3.${env.aws.region}.amazonaws.com/${key}`,
+        contentType: mimeType,
+        size: buffer.length,
+      };
+    }));
 
     return {
       success: true,
-      message: "Image uploaded successfully",
+      message: "Images uploaded successfully",
       data: {
-        key,
-        url: `https://${env.aws.s3Bucket}.s3.${env.aws.region}.amazonaws.com/${key}`,
+        images: uploadedImages,
       },
       meta: null,
-    }
+    };
 
   } catch(error){
     logger.error({ error }, "Failed to upload image to S3");
