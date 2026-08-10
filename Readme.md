@@ -118,6 +118,8 @@ S3 upload Image:
 POST /api/protected/s3/upload
 ```
 
+Send the files as `multipart/form-data` under the `images` field. Up to 3 images are accepted, and each image can be up to 50 MB.
+
 S3 get Image:
 
 ```bash
