@@ -15,7 +15,7 @@ Backend API for the **AI Personalized Storybook Platform**, where parents can up
 - **Pino Logger**
 - **BullMQ** _(Coming Soon)_
 - **Redis** _(Coming Soon)_
-- **AWS S3** _(Coming Soon)_
+- **AWS S3**
 
 ---
 
@@ -31,12 +31,13 @@ storybook-api/
 ├── src/
 │   ├── app/
 │   ├── config/
+│   ├── controller/
 │   ├── integrations/
-│   ├── middleware/
-│   ├── modules/
-│   ├── prisma/
-│   ├── queue/
-│   └── shared/
+│   │   └── aws/
+│   ├── routes/
+│   │   ├── public/
+│   │   └── protected/
+│   └── service/
 │
 ├── tests/
 ├── docs/
@@ -80,6 +81,11 @@ Create your environment file.
 cp .env.example .env
 ```
 
+Generate the Prisma Client
+
+```bash
+npx prisma generate
+```
 ---
 
 ## ▶️ Running Locally
@@ -97,7 +103,27 @@ http://localhost:3000
 Health Check:
 
 ```
-GET /api/health
+GET /api/public/health
+```
+
+S3 Status Check:
+
+```bash
+GET /api/protected/s3/status
+```
+
+S3 upload Image:
+
+```bash
+POST /api/protected/s3/upload
+```
+
+Send the files as `multipart/form-data` under the `images` field. Up to 3 images are accepted, and each image can be up to 50 MB.
+
+S3 get Image:
+
+```bash
+POST /api/protected/s3/image/uploads/123-456-789/37efcd06-d607-45c5-acae-a8a1608672bb.avif
 ```
 
 ---
@@ -142,7 +168,15 @@ PORT=3000
 NODE_ENV=development
 
 DATABASE_URL=postgresql://postgres:postgres@postgres:5432/storybook
+
+AWS_REGION=eu-north-1
+AWS_ACCESS_KEY_ID=your-access-key-id
+AWS_SECRET_ACCESS_KEY=your-secret-access-key
+AWS_S3_BUCKET=storybook-api-bucket
+AWS_S3_PREFIX=uploads
 ```
+
+The app loads `.env` first and falls back to `.env.example` for local development if `.env` is missing.
 
 ---
 
@@ -157,6 +191,31 @@ Success
   "success": true,
   "message": "Request completed successfully.",
   "data": {},
+  "meta": null
+}
+```
+
+S3 Status Success
+
+```json
+{
+  "success": true,
+  "message": "S3 connection successful",
+  "data": {
+    "bucket": "storybook-api-bucket",
+    "region": "eu-north-1"
+  },
+  "meta": null
+}
+```
+
+S3 Status Error
+
+```json
+{
+  "success": false,
+  "message": "S3 connection failed",
+  "data": null,
   "meta": null
 }
 ```
@@ -183,7 +242,7 @@ Error
 - Thin Controllers
 - Business Logic inside Services
 - Database access only through Repositories
-- Feature-based module architecture
+- Layer-based architecture with public/protected routes
 - Centralized error handling
 - Structured logging using Pino
 - Validation before business logic

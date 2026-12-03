@@ -1,12 +1,8 @@
 import { Router } from "express";
+import rootRouter from "../routes/index.js";
 
 const router = Router();
 
-router.get("/health", (_, res) => {
-  res.json({
-    success: true,
-    message: "Storybook API is running",
-  });
-});
+router.use("/", rootRouter);
 
 export default router;
